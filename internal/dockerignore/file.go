@@ -16,8 +16,11 @@ const Filename = ".dockerignore"
 type WriteMode int
 
 const (
+	// Create writes a new file and refuses an existing path.
 	Create WriteMode = iota
+	// Replace writes a complete file, replacing an existing one.
 	Replace
+	// Append adds content to the end of a file.
 	Append
 )
 

@@ -37,7 +37,7 @@ project type and asks for confirmation before generating the file.`,
   dibo init --recursive
   dibo init --interactive
   dibo init -i --output docker/.dockerignore`,
-	Args: func(cmd *cobra.Command, args []string) error {
+	Args: func(_ *cobra.Command, args []string) error {
 		if initInteractive {
 			if len(args) > 0 {
 				return fmt.Errorf("templates cannot be used with --interactive")

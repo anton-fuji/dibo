@@ -1,3 +1,4 @@
+// Command dibo generates and inspects .dockerignore files.
 package main
 
 import (

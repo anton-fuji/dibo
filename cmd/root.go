@@ -1,3 +1,4 @@
+// Package cmd defines the dibo command line interface.
 package cmd
 
 import (
@@ -49,7 +50,7 @@ func Execute() {
 
 // templateNames provides shell completion for template-name arguments,
 // omitting names already present on the command line.
-func templateNames(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+func templateNames(_ *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
 	items, err := templates.Catalog()
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveError

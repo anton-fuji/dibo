@@ -67,6 +67,7 @@ func List() ([]string, error) {
 	return names, nil
 }
 
+// Combine assembles the requested templates and reports unknown names.
 func Combine(names []string) (result string, missing []string, err error) {
 	var b strings.Builder
 	seen := make(map[string]struct{})
