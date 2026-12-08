@@ -1,6 +1,6 @@
 <h1 align="center"> dibo </h1>
 <p align="center">
-  <img src="https://github.com/anton-fuji/dibo/blob/main/img/dibo-icon.png" alt="dibo アイコン" width="500">
+  <img src="https://github.com/anton-fuji/dibo/blob/main/img/dibo-icon.png" alt="dibo アイコン" width="160">
 </p>
 
 <p align="center">
@@ -19,12 +19,22 @@
 
 [**gibo**](https://github.com/simonwhitaker/gibo) に着想を得ていますが、Docker に特化しています。複数のテンプレートを組み合わせて、プロジェクトに合った `.dockerignore` をすばやく作成できます。
 
+## クイックスタート
+
+```sh
+go install github.com/anton-fuji/dibo@latest
+cd /path/to/your/project
+dibo init -i
+```
+
+キーワードを入力すると候補が絞られます。Tab でテンプレートを選び、Enter で `.dockerignore` を生成します。Homebrew と Nix を使う場合は [インストール](#インストール)、コマンド入力中に Tab で補完する場合は [シェル補完](#シェル補完) を参照してください。
+
 # 特徴
 🚀 高速でシンプル — 1つのコマンドで `.dockerignore` を生成
 <br>
 📦 組み込みテンプレート — よく使われる言語やフレームワークに対応
 <br>
-🔧 柔軟 — 必要なテンプレートを組み合わせて利用可能（重複パターンは自動削除）
+🔧 柔軟 — 必要なテンプレートを組み合わせて利用可能
 <br>
 🔒 Secrets テンプレート — 認証情報、鍵、`.env` ファイルをイメージから除外
 <br>
@@ -71,7 +81,7 @@ nix shell github:anton-fuji/dibo
 テンプレート名は **大文字・小文字を区別しません**。`go`、`Go`、`GO` はすべて同じテンプレートとして解決されます。
 
 ## `.dockerignore` を生成
-プロジェクト用の `.dockerignore` を生成します。複数のテンプレートは自動的に結合され、重複パターンは削除されます。
+プロジェクト用の `.dockerignore` を生成します。テンプレートは、除外の例外指定が効くように、指定した順序で合成します。
 ```sh
 # 単一テンプレート
 dibo init Go
@@ -143,13 +153,24 @@ dibo detect --recursive
 
 ## `.dockerignore` をチェック
 
-検出したプロジェクト種別に必要なビルド成果物と、基本的なシークレットファイルのパターンが現在の `.dockerignore` から除外されているか確認します。不足がある場合は終了コードが 0 以外になるため、CI にも利用できます。
+検出したプロジェクト種別でよく除外するビルド成果物や、シークレットの代表パスに対し、現在の `.dockerignore` がどう効くかを確認します。対象パスが含まれる判定なら終了コードが 0 以外になるため、CI にも利用できます。判定対象は代表パスです。
 
 ```sh
 dibo check
 dibo check ./api
 dibo check --file docker/.dockerignore
 ```
+
+## パスの判定理由を表示
+
+指定したパスが除外されるか、どの行が最後に判定を変えたかを表示します。まだ存在しないパスも指定できます。
+
+```sh
+dibo explain .env config/.env.example
+dibo explain --context ./api --file docker/build.Dockerfile.dockerignore .env
+```
+
+パスと相対指定の `--file` は、ビルドコンテキストを基準に解決します。通常はコンテキスト直下の `.dockerignore` を読みます。Dockerfile 固有のファイルを調べる場合は `--file` で指定してください。
 
 ## テンプレートを表示
 指定したテンプレートの内容を標準出力に表示します。
@@ -196,7 +217,7 @@ dibo init Go
 
 ## 開発タスク
 
-このリポジトリではタスクランナーとして [just](https://just.systems/) を使用しています。Nix 開発シェルに入り、`just` を実行すると利用可能なタスクを一覧表示できます。
+リポジトリの構成、テンプレートの変更手順、ローカルでの確認方法は [貢献ガイド](./CONTRIBUTING.md) を参照してください。タスクランナーには [just](https://just.systems/) を使用しています。
 
 ```sh
 nix develop
