@@ -32,10 +32,11 @@ var requiredPatterns = map[string][]string{
 var secretPatterns = []string{".env", "*.pem", "*.key"}
 
 var checkCmd = &cobra.Command{
-	Use:          "check [directory]",
-	Short:        "Check a .dockerignore for common omissions",
-	Args:         cobra.MaximumNArgs(1),
-	SilenceUsage: true,
+	Use:               "check [directory]",
+	Short:             "Check a .dockerignore for common omissions",
+	Args:              cobra.MaximumNArgs(1),
+	ValidArgsFunction: completeDirectory,
+	SilenceUsage:      true,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir := "."
 		if len(args) == 1 {

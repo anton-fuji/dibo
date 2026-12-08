@@ -21,9 +21,16 @@
             inherit version;
             src = ./.;
 
-            vendorHash = "sha256-AhGRCTU795Rwv2K435aSl8GCNwZX3M5mohYW5NipPkY=";
+            # Use the dependencies already committed in vendor/.
+            vendorHash = null;
+            nativeBuildInputs = [ pkgs.installShellFiles ];
 
-            proxyVendor = true;
+            postInstall = pkgs.lib.optionalString (pkgs.stdenv.buildPlatform.canExecute pkgs.stdenv.hostPlatform) ''
+              "$out/bin/dibo" completion bash > dibo.bash
+              "$out/bin/dibo" completion zsh > dibo.zsh
+              "$out/bin/dibo" completion fish > dibo.fish
+              installShellCompletion --cmd dibo dibo.bash dibo.zsh dibo.fish
+            '';
 
             preBuild = ''
               export GOTOOLCHAIN=auto

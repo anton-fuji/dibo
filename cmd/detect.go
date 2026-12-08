@@ -20,9 +20,10 @@ var (
 )
 
 var detectCmd = &cobra.Command{
-	Use:   "detect [directory]",
-	Short: "Detect project types and recommend templates",
-	Args:  cobra.MaximumNArgs(1),
+	Use:               "detect [directory]",
+	Short:             "Detect project types and recommend templates",
+	Args:              cobra.MaximumNArgs(1),
+	ValidArgsFunction: completeDirectory,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir := "."
 		if len(args) == 1 {

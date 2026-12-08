@@ -260,7 +260,7 @@ func TestTemplateCompletion(t *testing.T) {
 	}
 	has := func(s string) bool {
 		for _, g := range got {
-			if g == s {
+			if name, _, _ := strings.Cut(g, "\t"); name == s {
 				return true
 			}
 		}
@@ -272,7 +272,7 @@ func TestTemplateCompletion(t *testing.T) {
 
 	got2, _ := templateNames(nil, []string{"go"}, "")
 	for _, g := range got2 {
-		if g == "Go" {
+		if name, _, _ := strings.Cut(g, "\t"); name == "Go" {
 			t.Errorf("Go should be excluded when already provided: %v", got2)
 		}
 	}

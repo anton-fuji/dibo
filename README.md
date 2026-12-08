@@ -36,7 +36,7 @@ With `dibo`, you can quickly create a `.dockerignore` tailored to your project b
 <br>
 ⌨️ Shell completion — bash / zsh / fish / powershell
 <br>
-💡 [`fzf`](https://github.com/junegunn/fzf) integration — Interactive template selection (recommended)
+💡 Built-in interactive selection — Search and choose multiple templates as you type
  
 # Installation
 ### Using Go 
@@ -128,20 +128,18 @@ dibo init Node --append
 dibo init Go -o build/.dockerignore
 ```
 
+### Complete template names with Tab
+
+Type `dibo init py` and press Tab to complete Python. After `dibo init Go `, Tab lists the remaining templates. See [Shell completion](#shell-completion) for setup.
+
 ### Interactive selection
 
-Choose one or more templates without remembering their names. Enter the displayed numbers or template names, separated by commas.
+Run `dibo init -i` and type a name or keyword, such as `js` for Node or `creds` for Secrets. Use the arrow keys to move and Tab to select multiple templates. Enter confirms your selection or chooses the highlighted template if none are selected. Esc cancels.
+
+For piped input, provide a comma-separated list of template names or menu numbers.
 
 ```sh
-dibo init --interactive
-# Available templates:
-#   1. C
-#   2. Common
-#   3. Dart
-#   4. Elixir
-#   5. Go
-#   ...
-# Select templates by number or name (comma-separated): Common, Go, Secrets
+printf '%s\n' 'Common,Go,Secrets' | dibo init -i
 ```
  
 ## List Templates
@@ -194,7 +192,7 @@ dibo dump <template> [<template>...]
 ```
  
 ## Shell completion
-`dibo` ships with completion for bash, zsh, fish, and powershell. Template names are completed automatically.
+`dibo` supports Bash, Zsh, Fish, and PowerShell. The Homebrew and Nix packages install completion scripts for Bash, Zsh, and Fish. For manual setup, run `dibo completion --help` or load the script in your current shell:
 ```sh
 # zsh (current shell)
 source <(dibo completion zsh)
@@ -210,15 +208,6 @@ If you want to generate `.dockerignore` for Go:
 dibo init Go
 ```
  
-# Recommend : Use with fzf
-For an interactive experience, combine dibo with fzf.
-```sh
-dibo list | fzf
- 
-# Interactive single selection
-dibo dump $(dibo list | fzf) >> .dockerignore
-```
-
 ## List Templates
 
 | Template | Description |

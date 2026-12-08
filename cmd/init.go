@@ -27,8 +27,8 @@ var initCmd = &cobra.Command{
 	Short: "Create a .dockerignore file",
 	Long: `Create a .dockerignore file from one or more templates.
 
-Use --interactive to choose templates from a numbered list instead of passing
-their names as arguments. When no templates are provided, dibo detects the
+Use --interactive to search and choose templates in the terminal.
+When no templates are provided, dibo detects the
 project type and asks for confirmation before generating the file.`,
 	Example: `  dibo init Go Secrets
   dibo init
@@ -50,7 +50,12 @@ project type and asks for confirmation before generating the file.`,
 		}
 		return nil
 	},
-	ValidArgsFunction: templateNames,
+	ValidArgsFunction: func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+		if initInteractive || initRecursive {
+			return cobra.NoFileCompletions(cmd, args, toComplete)
+		}
+		return templateNames(cmd, args, toComplete)
+	},
 	RunE: func(cmd *cobra.Command, args []string) error {
 		errOut := cmd.ErrOrStderr()
 
@@ -82,9 +87,13 @@ project type and asks for confirmation before generating the file.`,
 		}
 		if initInteractive {
 			var err error
-			args, err = selectTemplates(cmd.OutOrStdout(), cmd.InOrStdin())
+			args, err = chooseTemplates(cmd)
 			if err != nil {
 				return err
+			}
+			if len(args) == 0 {
+				_, _ = fmt.Fprintln(cmd.OutOrStdout(), "Canceled.")
+				return nil
 			}
 		}
 

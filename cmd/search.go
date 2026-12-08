@@ -9,10 +9,15 @@ import (
 )
 
 var searchCmd = &cobra.Command{
-	Use:               "search [keyword]",
-	Short:             "Search available templates by keyword",
-	Args:              cobra.ExactArgs(1),
-	ValidArgsFunction: templateNames,
+	Use:   "search [keyword]",
+	Short: "Search available templates by keyword",
+	Args:  cobra.ExactArgs(1),
+	ValidArgsFunction: func(cmd *cobra.Command, args []string, toComplete string) ([]string, cobra.ShellCompDirective) {
+		if len(args) > 0 {
+			return cobra.NoFileCompletions(cmd, args, toComplete)
+		}
+		return templateNames(cmd, args, toComplete)
+	},
 	RunE: func(cmd *cobra.Command, args []string) error {
 		out := cmd.OutOrStdout()
 		keyword := strings.ToLower(args[0])

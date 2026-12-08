@@ -34,7 +34,7 @@
 <br>
 ⌨️ シェル補完 — bash / zsh / fish / powershell
 <br>
-💡 [`fzf`](https://github.com/junegunn/fzf) 連携 — インタラクティブなテンプレート選択（おすすめ）
+💡 組み込みの対話選択 — 入力しながら候補を絞り込み、複数選択
 
 # インストール
 ### Go を使う
@@ -106,20 +106,18 @@ dibo init Node --append
 dibo init Go -o build/.dockerignore
 ```
 
+### Tab でテンプレート名を補完
+
+`dibo init py` と入力して Tab を押すと Python を補完できます。`dibo init Go ` に続けて Tab を押すと、残りのテンプレートが候補に出ます。有効にする手順は [シェル補完](#シェル補完) を参照してください。
+
 ### インタラクティブ選択
 
-表示された番号またはテンプレート名を、カンマ区切りで入力して1つ以上のテンプレートを選択できます。
+`dibo init -i` を実行し、テンプレート名やキーワードを入力します。たとえば `js` で Node、`creds` で Secrets が見つかります。上下キーで移動し、Tab で複数のテンプレートを選択できます。Enter で選択を確定し、選択していない場合はカーソル位置の候補を使います。Esc でキャンセルできます。
+
+パイプで入力する場合は、テンプレート名やメニューの番号をカンマで区切って渡せます。
 
 ```sh
-dibo init --interactive
-# Available templates:
-#   1. C
-#   2. Common
-#   3. Dart
-#   4. Elixir
-#   5. Go
-#   ...
-# Select templates by number or name (comma-separated): Common, Go, Secrets
+printf '%s\n' 'Common,Go,Secrets' | dibo init -i
 ```
 
 ## プロジェクトを検出
@@ -160,7 +158,7 @@ dibo dump <template> [<template>...]
 ```
 
 ## シェル補完
-`dibo` は bash、zsh、fish、powershell の補完に対応しています。テンプレート名も自動補完されます。
+`dibo` は Bash、Zsh、Fish、PowerShell の補完に対応しています。Homebrew と Nix のパッケージには、Bash、Zsh、Fish の補完スクリプトが含まれます。手動で設定する場合は `dibo completion --help` を参照してください。
 ```sh
 # zsh（現在のシェル）
 source <(dibo completion zsh)
@@ -174,15 +172,6 @@ dibo completion bash > /etc/bash_completion.d/dibo
 Go プロジェクト向けの `.dockerignore` を生成する場合:
 ```sh
 dibo init Go
-```
-
-# おすすめ: fzf と組み合わせる
-インタラクティブに使うには、`dibo` と fzf を組み合わせます。
-```sh
-dibo list | fzf
-
-# 1つ選択して生成
-dibo dump $(dibo list | fzf) >> .dockerignore
 ```
 
 ## テンプレート一覧
