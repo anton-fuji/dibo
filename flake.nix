@@ -10,12 +10,14 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
+        releaseVersions = builtins.filter (match: match != null) (
+          map (builtins.match "## [[]([0-9]+[.][0-9]+[.][0-9]+)[]].*")
+            (pkgs.lib.splitString "\n" (builtins.readFile ./CHANGELOG.md))
+        );
+        version = builtins.head (builtins.head releaseVersions);
       in
       {
         packages.default =
-          let
-            version = "0.2.0";
-          in
           pkgs.buildGoModule {
             pname = "dibo";
             inherit version;
@@ -30,14 +32,6 @@
               "$out/bin/dibo" completion zsh > dibo.zsh
               "$out/bin/dibo" completion fish > dibo.fish
               installShellCompletion --cmd dibo dibo.bash dibo.zsh dibo.fish
-            '';
-
-            preBuild = ''
-              export GOTOOLCHAIN=auto
-            '';
-
-            preConfigure = ''
-              export GOTOOLCHAIN=auto
             '';
 
             ldflags = [
