@@ -86,6 +86,12 @@ func Combine(names []string) (result string, missing []string, err error) {
 				b.WriteString(line + "\n")
 				continue
 			}
+			// A later positive rule can override a re-inclusion.
+			if strings.HasPrefix(trimmed, "!") {
+				clear(seen)
+				b.WriteString(line + "\n")
+				continue
+			}
 			if _, dup := seen[trimmed]; dup {
 				continue
 			}

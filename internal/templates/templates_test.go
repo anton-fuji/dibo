@@ -115,8 +115,8 @@ func TestCombine(t *testing.T) {
 		t.Error("Combine(all-missing) expected error, got nil")
 	}
 
-	// de-duplication across templates (Secrets and Node both carry .env)
-	out, _, err = Combine([]string{"Secrets", "Node"})
+	// De-duplicate positive patterns within a span with no exceptions.
+	out, _, err = Combine([]string{"Python", "Node"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -127,5 +127,13 @@ func TestCombine(t *testing.T) {
 	// comments are preserved (not de-duplicated)
 	if !strings.Contains(out, "# --- Dependencies ---") {
 		t.Errorf("expected comment headers to be preserved")
+	}
+
+	out, _, err = Combine([]string{"Secrets", "Node"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c := strings.Count("\n"+out, "\n.env\n"); c != 2 {
+		t.Errorf(".env appears %d times across exceptions, want 2", c)
 	}
 }

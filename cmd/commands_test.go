@@ -288,7 +288,7 @@ func TestDetectCmd(t *testing.T) {
 	if err := detectCmd.RunE(c, []string{dir}); err != nil {
 		t.Fatalf("detect failed: %v", err)
 	}
-	if !strings.Contains(out.String(), "Detected: Go") || !strings.Contains(out.String(), "Go: go.mod") || !strings.Contains(out.String(), "Common, Go, Secrets") || !strings.Contains(out.String(), "dibo init Common Go Secrets --output "+filepath.Join(dir, defaultOutput)) {
+	if !strings.Contains(out.String(), "Detected: Go") || !strings.Contains(out.String(), "Go: go.mod") || !strings.Contains(out.String(), "Common, Go, Secrets") || !strings.Contains(out.String(), "Create it with: "+initCommand(dir, []string{"Common", "Go", "Secrets"})) {
 		t.Errorf("unexpected detect output:\n%s", out.String())
 	}
 
@@ -352,7 +352,7 @@ func TestDetectCmdRecursive(t *testing.T) {
 func TestCheckCmd(t *testing.T) {
 	dir := t.TempDir()
 	for _, name := range []string{"go.mod", ".dockerignore"} {
-		if err := os.WriteFile(filepath.Join(dir, name), []byte("bin/\n*.test\n.env\n*.pem\n*.key\n"), 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("/bin\n**/*.test\n**/.env\n*.pem\n*.key\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -365,15 +365,38 @@ func TestCheckCmd(t *testing.T) {
 		t.Errorf("unexpected check output:\n%s", out.String())
 	}
 
-	if err := os.WriteFile(filepath.Join(dir, defaultOutput), []byte("bin/\n"), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, defaultOutput), []byte("bin/\n*.test\n.env\n*.pem\n*.key\n!.env\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	c, out, _ = newTestCmd()
 	if err := checkCmd.RunE(c, []string{dir}); err == nil {
 		t.Fatal("expected check to fail")
 	}
-	if !strings.Contains(out.String(), "missing secret exclusion") {
+	if !strings.Contains(out.String(), `missing secret exclusion ".env"`) {
 		t.Errorf("expected useful issue output:\n%s", out.String())
+	}
+}
+
+func TestExplainCmd(t *testing.T) {
+	dir := t.TempDir()
+	ignorePath := filepath.Join(dir, defaultOutput)
+	if err := os.WriteFile(ignorePath, []byte("# comment\n\n**/.env*\n!config/.env.example\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	c := newExplainCmd()
+	var out strings.Builder
+	c.SetOut(&out)
+	c.SetArgs([]string{"--context", dir, ".env", "config/.env.example"})
+	if err := c.Execute(); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{
+		".env\texcluded\t" + ignorePath + ":3\t**/.env*",
+		"config/.env.example\tincluded\t" + ignorePath + ":4\t!config/.env.example",
+	} {
+		if !strings.Contains(out.String(), want) {
+			t.Errorf("missing %q in %q", want, out.String())
+		}
 	}
 }
 
@@ -398,7 +421,7 @@ func TestCheckCmdAdditionalTypes(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			content := strings.Join(append(append([]string{}, secretPatterns...), tt.patterns...), "\n") + "\n"
+			content := strings.Join(append([]string{".env", "*.pem", "*.key"}, tt.patterns...), "\n") + "\n"
 			if err := os.WriteFile(filepath.Join(dir, defaultOutput), []byte(content), 0o644); err != nil {
 				t.Fatal(err)
 			}
