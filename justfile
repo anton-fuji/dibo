@@ -11,7 +11,7 @@ test:
 lint:
   golangci-lint run
 
-# Vendor Go dependencies for offline Homebrew Formula builds.
+# Vendor Go dependencies for offline Nix builds.
 vendor:
   go mod vendor
 

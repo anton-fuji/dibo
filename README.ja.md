@@ -57,6 +57,8 @@ go install github.com/anton-fuji/dibo@latest
 brew install anton-fuji/tap/dibo
 ```
 
+Homebrew は公開済みのバイナリをインストールします。Go のインストールは不要です。
+
 Homebrew 6 以降では、サードパーティ tap の利用に明示的な信頼設定が必要です。上記の完全修飾コマンドは `dibo` Formula のみを信頼します。
 
 ### Nix（Flakes）を使う

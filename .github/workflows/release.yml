@@ -64,7 +64,12 @@ jobs:
         env:
           HOMEBREW_NO_AUTO_UPDATE: "1"
         run: |
-          brew install --build-from-source anton-fuji/tap/dibo
+          brew install anton-fuji/tap/dibo
+          dependencies=$(brew deps --include-build anton-fuji/tap/dibo)
+          if [[ -n "$dependencies" ]]; then
+            printf 'Unexpected Homebrew dependencies:\n%s\n' "$dependencies" >&2
+            exit 1
+          fi
           package=$(brew --prefix anton-fuji/tap/dibo)
           bash scripts/verify-install.sh "$package/bin/dibo" "${GITHUB_REF_NAME#v}"
           bash scripts/verify-completions.sh "$package" etc/bash_completion.d/dibo

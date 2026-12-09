@@ -59,6 +59,8 @@ go install github.com/anton-fuji/dibo@latest
 brew install anton-fuji/tap/dibo
 ```
 
+Homebrew installs the published binary without a Go dependency.
+
 Homebrew 6 and later require explicit trust for third-party taps. The fully
 qualified command above trusts only the `dibo` formula.
  
