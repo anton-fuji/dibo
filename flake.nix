@@ -10,6 +10,15 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
+        # Use the current Go patch release until the pinned nixpkgs includes it.
+        go = if pkgs.lib.versionAtLeast pkgs.go.version "1.27.5" then pkgs.go else
+          pkgs.go.overrideAttrs {
+            version = "1.27.5";
+            src = pkgs.fetchurl {
+              url = "https://go.dev/dl/go1.27.5.src.tar.gz";
+              hash = "sha256-cri6xmlmaxpycG8HA7q/iTbzFhg6/UzcR5rbKlmzR3k=";
+            };
+          };
         releaseVersions = builtins.filter (match: match != null) (
           map (builtins.match "## [[]([0-9]+[.][0-9]+[.][0-9]+)[]].*")
             (pkgs.lib.splitString "\n" (builtins.readFile ./CHANGELOG.md))
@@ -18,7 +27,7 @@
       in
       {
         packages.default =
-          pkgs.buildGoModule {
+          (pkgs.buildGoModule.override { inherit go; }) {
             pname = "dibo";
             inherit version;
             src = ./.;
@@ -50,11 +59,11 @@
           };
 
         devShells.default = pkgs.mkShell {
-          buildInputs = with pkgs; [
+          buildInputs = [
             go
-            gopls
-            golangci-lint
-            just
+            pkgs.gopls
+            pkgs.golangci-lint
+            pkgs.just
           ];
           shellHook = ''
             export GOTOOLCHAIN=auto
