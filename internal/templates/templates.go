@@ -81,6 +81,8 @@ func Combine(names []string) (result string, missing []string, err error) {
 		}
 		fmt.Fprintf(&b, "### %s ###\n", canonical)
 		for _, line := range strings.Split(string(content), "\n") {
+			// Git may check out the embedded templates with CRLF on Windows.
+			line = strings.TrimSuffix(line, "\r")
 			trimmed := strings.TrimSpace(line)
 			if trimmed == "" || strings.HasPrefix(trimmed, "#") {
 				b.WriteString(line + "\n")
