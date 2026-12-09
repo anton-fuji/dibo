@@ -48,6 +48,28 @@ jobs:
           bash scripts/verify-install.sh "$package/bin/dibo" "$version"
           bash scripts/verify-completions.sh "$package"
 
+  # Keep the required check names used by the main branch ruleset.
+  build:
+    needs: [build-and-test, nix]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all platform builds and the Nix package
+        env:
+          PLATFORM_RESULT: ${{ needs.build-and-test.result }}
+          NIX_RESULT: ${{ needs.nix.result }}
+        run: test "$PLATFORM_RESULT" = success && test "$NIX_RESULT" = success
+
+  test:
+    needs: build-and-test
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require tests on every platform
+        env:
+          PLATFORM_RESULT: ${{ needs.build-and-test.result }}
+        run: test "$PLATFORM_RESULT" = success
+
   lint:
     runs-on: ubuntu-latest
     steps:
