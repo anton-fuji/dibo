@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.4.3](https://github.com/anton-fuji/dibo/compare/v0.4.2...v0.4.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* **homebrew:** install published binaries without Go ([003007f](https://github.com/anton-fuji/dibo/commit/003007f0674c01a27fb05db1aad587635ee4eb97))
+* **homebrew:** install published binaries without Go ([32a8820](https://github.com/anton-fuji/dibo/commit/32a88203baf63394ed2b9d750cd82a6fb313457b))
+
 ## [0.4.2](https://github.com/anton-fuji/dibo/compare/v0.4.1...v0.4.2) (2026-12-09)
 
 
