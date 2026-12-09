@@ -1,6 +1,6 @@
 <h1 align="center"> dibo </h1>
 <p align="center">
-  <img src="https://github.com/anton-fuji/dibo/blob/main/img/dibo-icon.png" alt="dibo icon" width="500">
+  <img src="https://github.com/anton-fuji/dibo/blob/main/img/dibo-icon.png" alt="dibo icon" width="160">
 </p>
 
 <p align="center">
@@ -21,12 +21,22 @@
 It is inspired by [**gibo**](https://github.com/simonwhitaker/gibo?tab=readme-ov-file), but focused specifically on Docker.
 With `dibo`, you can quickly create a `.dockerignore` tailored to your project by combining multiple templates.
 
+## Quick start
+
+```sh
+go install github.com/anton-fuji/dibo@latest
+cd /path/to/your/project
+dibo init -i
+```
+
+Type a keyword to narrow the list, use Tab to select templates, and press Enter to generate `.dockerignore`. Homebrew and Nix users can follow the [installation options](#installation). For shell setup, see [Shell completion](#shell-completion).
+
 # Features
 🚀 Fast and simple — Just one command to generate .dockerignore
 <br>
 📦 Built-in templates — Common languages and frameworks included
 <br>
-🔧 Flexible — Combine multiple templates as needed (duplicate patterns are removed automatically)
+🔧 Flexible — Combine multiple templates as needed
 <br>
 🔒 Secrets template — Keep credentials, keys, and `.env` files out of your image
 <br>
@@ -36,7 +46,7 @@ With `dibo`, you can quickly create a `.dockerignore` tailored to your project b
 <br>
 ⌨️ Shell completion — bash / zsh / fish / powershell
 <br>
-💡 [`fzf`](https://github.com/junegunn/fzf) integration — Interactive template selection (recommended)
+💡 Built-in interactive selection — Search and choose multiple templates as you type
  
 # Installation
 ### Using Go 
@@ -76,7 +86,7 @@ Template names are **case-insensitive** — `go`, `Go`, and `GO` all resolve to 
 
 ## Development tasks
 
-This repository uses [just](https://just.systems/) as its task runner. Enter the Nix development shell, then run `just` to list available tasks.
+See the [contribution guide](./CONTRIBUTING.md) for the repository layout, template changes, and local checks. This repository uses [just](https://just.systems/) as its task runner.
 
 ```sh
 nix develop
@@ -91,7 +101,7 @@ Release Please runs after every merge to `main`. It creates a release PR when th
 The repository Actions secret `HOMEBREW_TAP_GITHUB_TOKEN` must have write access to both this repository and `anton-fuji/homebrew-tap`.
  
 ## Generate .dockerignore
-Generate `.dockerignore` for your project. Multiple templates are merged and duplicate patterns are removed automatically.
+Generate `.dockerignore` for your project. Templates are combined in the order given, preserving the effect of exception rules.
 ```sh
 # Single template
 dibo init Go
@@ -128,20 +138,18 @@ dibo init Node --append
 dibo init Go -o build/.dockerignore
 ```
 
+### Complete template names with Tab
+
+Type `dibo init py` and press Tab to complete Python. After `dibo init Go `, Tab lists the remaining templates. See [Shell completion](#shell-completion) for setup.
+
 ### Interactive selection
 
-Choose one or more templates without remembering their names. Enter the displayed numbers or template names, separated by commas.
+Run `dibo init -i` and type a name or keyword, such as `js` for Node or `creds` for Secrets. Use the arrow keys to move and Tab to select multiple templates. Enter confirms your selection or chooses the highlighted template if none are selected. Esc cancels.
+
+For piped input, provide a comma-separated list of template names or menu numbers.
 
 ```sh
-dibo init --interactive
-# Available templates:
-#   1. C
-#   2. Common
-#   3. Dart
-#   4. Elixir
-#   5. Go
-#   ...
-# Select templates by number or name (comma-separated): Common, Go, Secrets
+printf '%s\n' 'Common,Go,Secrets' | dibo init -i
 ```
  
 ## List Templates
@@ -179,13 +187,24 @@ dibo detect --recursive
 
 ## Check a .dockerignore
 
-Check that the current `.dockerignore` excludes common build artifacts for detected project types and a small baseline of secret file patterns. The command exits non-zero when it finds omissions, which makes it suitable for CI.
+Check whether the current `.dockerignore` excludes representative build artifacts for detected project types and a few representative secret paths. The command exits non-zero when any of these paths would be included, which makes it suitable for CI. The check does not scan all files in the project.
 
 ```sh
 dibo check
 dibo check ./api
 dibo check --file docker/.dockerignore
 ```
+
+## Explain a path
+
+See whether the ignore rules exclude a path and which line last changed the result. A path can be checked before it exists.
+
+```sh
+dibo explain .env config/.env.example
+dibo explain --context ./api --file docker/build.Dockerfile.dockerignore .env
+```
+
+Paths and relative `--file` values are resolved against the build context. The command uses the context's `.dockerignore` by default. Pass `--file` explicitly to inspect a Dockerfile-specific ignore file.
  
 ## Dump a template
 Output the contents of a specified template to stdout.
@@ -194,7 +213,7 @@ dibo dump <template> [<template>...]
 ```
  
 ## Shell completion
-`dibo` ships with completion for bash, zsh, fish, and powershell. Template names are completed automatically.
+`dibo` supports Bash, Zsh, Fish, and PowerShell. The Homebrew and Nix packages install completion scripts for Bash, Zsh, and Fish. For manual setup, run `dibo completion --help` or load the script in your current shell:
 ```sh
 # zsh (current shell)
 source <(dibo completion zsh)
@@ -210,15 +229,6 @@ If you want to generate `.dockerignore` for Go:
 dibo init Go
 ```
  
-# Recommend : Use with fzf
-For an interactive experience, combine dibo with fzf.
-```sh
-dibo list | fzf
- 
-# Interactive single selection
-dibo dump $(dibo list | fzf) >> .dockerignore
-```
-
 ## List Templates
 
 | Template | Description |

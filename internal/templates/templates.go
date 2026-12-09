@@ -67,6 +67,7 @@ func List() ([]string, error) {
 	return names, nil
 }
 
+// Combine assembles the requested templates and reports unknown names.
 func Combine(names []string) (result string, missing []string, err error) {
 	var b strings.Builder
 	seen := make(map[string]struct{})
@@ -80,8 +81,16 @@ func Combine(names []string) (result string, missing []string, err error) {
 		}
 		fmt.Fprintf(&b, "### %s ###\n", canonical)
 		for _, line := range strings.Split(string(content), "\n") {
+			// Git may check out the embedded templates with CRLF on Windows.
+			line = strings.TrimSuffix(line, "\r")
 			trimmed := strings.TrimSpace(line)
 			if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+				b.WriteString(line + "\n")
+				continue
+			}
+			// A later positive rule can override a re-inclusion.
+			if strings.HasPrefix(trimmed, "!") {
+				clear(seen)
 				b.WriteString(line + "\n")
 				continue
 			}

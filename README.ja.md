@@ -1,6 +1,6 @@
 <h1 align="center"> dibo </h1>
 <p align="center">
-  <img src="https://github.com/anton-fuji/dibo/blob/main/img/dibo-icon.png" alt="dibo アイコン" width="500">
+  <img src="https://github.com/anton-fuji/dibo/blob/main/img/dibo-icon.png" alt="dibo アイコン" width="160">
 </p>
 
 <p align="center">
@@ -19,12 +19,22 @@
 
 [**gibo**](https://github.com/simonwhitaker/gibo) に着想を得ていますが、Docker に特化しています。複数のテンプレートを組み合わせて、プロジェクトに合った `.dockerignore` をすばやく作成できます。
 
+## クイックスタート
+
+```sh
+go install github.com/anton-fuji/dibo@latest
+cd /path/to/your/project
+dibo init -i
+```
+
+キーワードを入力すると候補が絞られます。Tab でテンプレートを選び、Enter で `.dockerignore` を生成します。Homebrew と Nix を使う場合は [インストール](#インストール)、コマンド入力中に Tab で補完する場合は [シェル補完](#シェル補完) を参照してください。
+
 # 特徴
 🚀 高速でシンプル — 1つのコマンドで `.dockerignore` を生成
 <br>
 📦 組み込みテンプレート — よく使われる言語やフレームワークに対応
 <br>
-🔧 柔軟 — 必要なテンプレートを組み合わせて利用可能（重複パターンは自動削除）
+🔧 柔軟 — 必要なテンプレートを組み合わせて利用可能
 <br>
 🔒 Secrets テンプレート — 認証情報、鍵、`.env` ファイルをイメージから除外
 <br>
@@ -34,7 +44,7 @@
 <br>
 ⌨️ シェル補完 — bash / zsh / fish / powershell
 <br>
-💡 [`fzf`](https://github.com/junegunn/fzf) 連携 — インタラクティブなテンプレート選択（おすすめ）
+💡 組み込みの対話選択 — 入力しながら候補を絞り込み、複数選択
 
 # インストール
 ### Go を使う
@@ -71,7 +81,7 @@ nix shell github:anton-fuji/dibo
 テンプレート名は **大文字・小文字を区別しません**。`go`、`Go`、`GO` はすべて同じテンプレートとして解決されます。
 
 ## `.dockerignore` を生成
-プロジェクト用の `.dockerignore` を生成します。複数のテンプレートは自動的に結合され、重複パターンは削除されます。
+プロジェクト用の `.dockerignore` を生成します。テンプレートは、除外の例外指定が効くように、指定した順序で合成します。
 ```sh
 # 単一テンプレート
 dibo init Go
@@ -106,20 +116,18 @@ dibo init Node --append
 dibo init Go -o build/.dockerignore
 ```
 
+### Tab でテンプレート名を補完
+
+`dibo init py` と入力して Tab を押すと Python を補完できます。`dibo init Go ` に続けて Tab を押すと、残りのテンプレートが候補に出ます。有効にする手順は [シェル補完](#シェル補完) を参照してください。
+
 ### インタラクティブ選択
 
-表示された番号またはテンプレート名を、カンマ区切りで入力して1つ以上のテンプレートを選択できます。
+`dibo init -i` を実行し、テンプレート名やキーワードを入力します。たとえば `js` で Node、`creds` で Secrets が見つかります。上下キーで移動し、Tab で複数のテンプレートを選択できます。Enter で選択を確定し、選択していない場合はカーソル位置の候補を使います。Esc でキャンセルできます。
+
+パイプで入力する場合は、テンプレート名やメニューの番号をカンマで区切って渡せます。
 
 ```sh
-dibo init --interactive
-# Available templates:
-#   1. C
-#   2. Common
-#   3. Dart
-#   4. Elixir
-#   5. Go
-#   ...
-# Select templates by number or name (comma-separated): Common, Go, Secrets
+printf '%s\n' 'Common,Go,Secrets' | dibo init -i
 ```
 
 ## プロジェクトを検出
@@ -145,13 +153,24 @@ dibo detect --recursive
 
 ## `.dockerignore` をチェック
 
-検出したプロジェクト種別に必要なビルド成果物と、基本的なシークレットファイルのパターンが現在の `.dockerignore` から除外されているか確認します。不足がある場合は終了コードが 0 以外になるため、CI にも利用できます。
+検出したプロジェクト種別でよく除外するビルド成果物や、シークレットの代表パスに対し、現在の `.dockerignore` がどう効くかを確認します。対象パスが含まれる判定なら終了コードが 0 以外になるため、CI にも利用できます。判定対象は代表パスです。
 
 ```sh
 dibo check
 dibo check ./api
 dibo check --file docker/.dockerignore
 ```
+
+## パスの判定理由を表示
+
+指定したパスが除外されるか、どの行が最後に判定を変えたかを表示します。まだ存在しないパスも指定できます。
+
+```sh
+dibo explain .env config/.env.example
+dibo explain --context ./api --file docker/build.Dockerfile.dockerignore .env
+```
+
+パスと相対指定の `--file` は、ビルドコンテキストを基準に解決します。通常はコンテキスト直下の `.dockerignore` を読みます。Dockerfile 固有のファイルを調べる場合は `--file` で指定してください。
 
 ## テンプレートを表示
 指定したテンプレートの内容を標準出力に表示します。
@@ -160,7 +179,7 @@ dibo dump <template> [<template>...]
 ```
 
 ## シェル補完
-`dibo` は bash、zsh、fish、powershell の補完に対応しています。テンプレート名も自動補完されます。
+`dibo` は Bash、Zsh、Fish、PowerShell の補完に対応しています。Homebrew と Nix のパッケージには、Bash、Zsh、Fish の補完スクリプトが含まれます。手動で設定する場合は `dibo completion --help` を参照してください。
 ```sh
 # zsh（現在のシェル）
 source <(dibo completion zsh)
@@ -174,15 +193,6 @@ dibo completion bash > /etc/bash_completion.d/dibo
 Go プロジェクト向けの `.dockerignore` を生成する場合:
 ```sh
 dibo init Go
-```
-
-# おすすめ: fzf と組み合わせる
-インタラクティブに使うには、`dibo` と fzf を組み合わせます。
-```sh
-dibo list | fzf
-
-# 1つ選択して生成
-dibo dump $(dibo list | fzf) >> .dockerignore
 ```
 
 ## テンプレート一覧
@@ -207,7 +217,7 @@ dibo dump $(dibo list | fzf) >> .dockerignore
 
 ## 開発タスク
 
-このリポジトリではタスクランナーとして [just](https://just.systems/) を使用しています。Nix 開発シェルに入り、`just` を実行すると利用可能なタスクを一覧表示できます。
+リポジトリの構成、テンプレートの変更手順、ローカルでの確認方法は [貢献ガイド](./CONTRIBUTING.md) を参照してください。タスクランナーには [just](https://just.systems/) を使用しています。
 
 ```sh
 nix develop

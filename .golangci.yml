@@ -1,0 +1,14 @@
+version: "2"
+
+linters:
+  enable:
+    - misspell
+    - revive
+
+formatters:
+  enable:
+    - gofmt
+
+issues:
+  max-issues-per-linter: 0
+  max-same-issues: 0

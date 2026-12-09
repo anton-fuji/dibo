@@ -10,27 +10,37 @@
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
+        # Use the current Go patch release until the pinned nixpkgs includes it.
+        go = if pkgs.lib.versionAtLeast pkgs.go.version "1.27.5" then pkgs.go else
+          pkgs.go.overrideAttrs {
+            version = "1.27.5";
+            src = pkgs.fetchurl {
+              url = "https://go.dev/dl/go1.27.5.src.tar.gz";
+              hash = "sha256-cri6xmlmaxpycG8HA7q/iTbzFhg6/UzcR5rbKlmzR3k=";
+            };
+          };
+        releaseVersions = builtins.filter (match: match != null) (
+          map (builtins.match "## [[]([0-9]+[.][0-9]+[.][0-9]+)[]].*")
+            (pkgs.lib.splitString "\n" (builtins.readFile ./CHANGELOG.md))
+        );
+        version = builtins.head (builtins.head releaseVersions);
       in
       {
         packages.default =
-          let
-            version = "0.2.0";
-          in
-          pkgs.buildGoModule {
+          (pkgs.buildGoModule.override { inherit go; }) {
             pname = "dibo";
             inherit version;
             src = ./.;
 
-            vendorHash = "sha256-AhGRCTU795Rwv2K435aSl8GCNwZX3M5mohYW5NipPkY=";
+            # Use the dependencies already committed in vendor/.
+            vendorHash = null;
+            nativeBuildInputs = [ pkgs.installShellFiles ];
 
-            proxyVendor = true;
-
-            preBuild = ''
-              export GOTOOLCHAIN=auto
-            '';
-
-            preConfigure = ''
-              export GOTOOLCHAIN=auto
+            postInstall = pkgs.lib.optionalString (pkgs.stdenv.buildPlatform.canExecute pkgs.stdenv.hostPlatform) ''
+              "$out/bin/dibo" completion bash > dibo.bash
+              "$out/bin/dibo" completion zsh > dibo.zsh
+              "$out/bin/dibo" completion fish > dibo.fish
+              installShellCompletion --cmd dibo dibo.bash dibo.zsh dibo.fish
             '';
 
             ldflags = [
@@ -49,11 +59,11 @@
           };
 
         devShells.default = pkgs.mkShell {
-          buildInputs = with pkgs; [
+          buildInputs = [
             go
-            gopls
-            golangci-lint
-            just
+            pkgs.gopls
+            pkgs.golangci-lint
+            pkgs.just
           ];
           shellHook = ''
             export GOTOOLCHAIN=auto

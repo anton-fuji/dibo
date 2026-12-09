@@ -13,31 +13,65 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    runs-on: ubuntu-latest
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
         with:
           go-version-file: go.mod
-      - run: go build .
-
-  test:
-    runs-on: ubuntu-latest
-    needs: build
-    steps:
-      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
-      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
-        with:
-          go-version-file: go.mod
-          cache: true
-
       - name: Run Test
         run: go test ./...
+      - name: Build and smoke test the CLI
+        shell: bash
+        run: |
+          binary=./dibo
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            binary=./dibo.exe
+          fi
+          go build -ldflags "-X github.com/anton-fuji/dibo/cmd.version=ci" -o "$binary" .
+          bash scripts/verify-install.sh "$binary" ci
+
+  nix:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+      - uses: cachix/install-nix-action@v31
+      - name: Build and verify the Nix package
+        run: |
+          package=$(nix build --no-link --print-out-paths .)
+          version=$(sed -nE 's/^## \[([0-9]+\.[0-9]+\.[0-9]+)\].*/\1/p' CHANGELOG.md | head -n 1)
+          bash scripts/verify-install.sh "$package/bin/dibo" "$version"
+          bash scripts/verify-completions.sh "$package"
+
+  # Keep the required check names used by the main branch ruleset.
+  build:
+    needs: [build-and-test, nix]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all platform builds and the Nix package
+        env:
+          PLATFORM_RESULT: ${{ needs.build-and-test.result }}
+          NIX_RESULT: ${{ needs.nix.result }}
+        run: test "$PLATFORM_RESULT" = success && test "$NIX_RESULT" = success
+
+  test:
+    needs: build-and-test
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require tests on every platform
+        env:
+          PLATFORM_RESULT: ${{ needs.build-and-test.result }}
+        run: test "$PLATFORM_RESULT" = success
 
   lint:
     runs-on: ubuntu-latest
-    needs: build
     steps:
       - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
       - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
@@ -48,5 +82,5 @@ jobs:
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v9
         with:
-          version: v2.12.2
+          version: v2.15.0
           args: --timeout=5m

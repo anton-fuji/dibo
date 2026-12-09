@@ -30,6 +30,7 @@ class Dibo < Formula
   def install
     ldflags = "-s -w -X github.com/anton-fuji/dibo/cmd.version=#{version}"
     system "go", "build", *std_go_args(ldflags: ldflags), "."
+    generate_completions_from_executable(bin/"dibo", shell_parameter_format: :cobra, shells: [:bash, :zsh, :fish])
   end
 
   test do

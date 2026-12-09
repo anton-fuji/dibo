@@ -1,12 +1,15 @@
 package cmd
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"path/filepath"
 	"strconv"
 	"strings"
 
+	"github.com/anton-fuji/dibo/internal/dockerignore"
 	"github.com/anton-fuji/dibo/internal/project"
 	"github.com/anton-fuji/dibo/internal/templates"
 	"github.com/spf13/cobra"
@@ -20,9 +23,10 @@ var (
 )
 
 var detectCmd = &cobra.Command{
-	Use:   "detect [directory]",
-	Short: "Detect project types and recommend templates",
-	Args:  cobra.MaximumNArgs(1),
+	Use:               "detect [directory]",
+	Short:             "Detect project types and recommend templates",
+	Args:              cobra.MaximumNArgs(1),
+	ValidArgsFunction: completeDirectory,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		dir := "."
 		if len(args) == 1 {
@@ -52,7 +56,14 @@ var detectCmd = &cobra.Command{
 		if err != nil {
 			return err
 		}
-		if err := writeDockerignore(output, body, detectForce); err != nil {
+		mode := dockerignore.Create
+		if detectForce {
+			mode = dockerignore.Replace
+		}
+		if err := dockerignore.Write(output, dockerignore.Render(body), mode); err != nil {
+			if mode == dockerignore.Create && errors.Is(err, fs.ErrExist) {
+				return fmt.Errorf("%s already exists; use --force to overwrite", output)
+			}
 			return err
 		}
 		_, _ = fmt.Fprintf(cmd.OutOrStdout(), "%s written successfully\n", output)
