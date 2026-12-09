@@ -17,4 +17,4 @@ The CLI, completion, and terminal picker are in [cmd](./cmd). Shared ignore-file
 
 ## Report a bug
 
-Include the output of `dibo --version`, your operating system and shell, your installation method, and the smallest command that reproduces the issue. For an ignore rule issue, include a minimal set of patterns and a sample path. Replace private names and credentials with examples.
+Include the output of `dibo version`, your operating system and shell, your installation method, and the smallest command that reproduces the issue. For an ignore rule issue, include a minimal set of patterns and a sample path. Replace private names and credentials with examples.

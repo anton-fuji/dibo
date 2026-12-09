@@ -84,6 +84,16 @@ func completeDirectory(_ *cobra.Command, args []string, _ string) ([]string, cob
 }
 
 func init() {
-	// setup flags
 	rootCmd.SetVersionTemplate(`{{with .Name}}{{printf "%s " .}}{{end}}{{printf "%s\n" .Version}}`)
+	rootCmd.AddCommand(&cobra.Command{
+		Use:               "version",
+		Short:             "Print the dibo version",
+		Args:              cobra.NoArgs,
+		ValidArgsFunction: cobra.NoFileCompletions,
+		RunE: func(cmd *cobra.Command, _ []string) error {
+			root := cmd.Root()
+			_, err := fmt.Fprintf(cmd.OutOrStdout(), "%s %s\n", root.Name(), root.Version)
+			return err
+		},
+	})
 }
