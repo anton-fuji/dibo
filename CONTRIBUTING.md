@@ -4,7 +4,7 @@
 
 Install the Go version specified in [go.mod](./go.mod), or run `nix develop` to load the development tools. Run `go run . --help` to try the CLI from your checkout. Run `just check` before opening a pull request. It formats the code, runs lint and tests, and builds into `dist/`.
 
-When Go dependencies change, run `go mod tidy` and `just vendor`. Include `go.mod`, `go.sum`, and the vendored changes in the same pull request so Homebrew and Nix can build with the checked-in dependencies.
+When Go dependencies change, run `go mod tidy` and `just vendor`. Include `go.mod`, `go.sum`, and the vendored changes in the same pull request so Nix can build with the checked-in dependencies.
 
 ## Change or add a template
 
