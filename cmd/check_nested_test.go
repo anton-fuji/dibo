@@ -30,7 +30,14 @@ func TestCheckNestedProjects(t *testing.T) {
 	if err := checkCmd.RunE(c, []string{dir}); err == nil {
 		t.Errorf("root-only rules passed for nested projects:\n%s", out)
 	}
-	for _, want := range []string{"apps/web/.env", "apps/web/dibo-check.key", "apps/web/dibo-check.pem", "apps/web/node_modules/dibo-check/index.js", "apps/web/bin/dibo-check", "apps/api/node_modules/dibo-check/index.js"} {
+	for _, want := range []string{
+		"apps/web/.env",
+		"apps/web/dibo-check.key",
+		"apps/web/dibo-check.pem",
+		"apps/web/node_modules/dibo-check/index.js",
+		"apps/web/bin/dibo-check",
+		"apps/api/node_modules/dibo-check/index.js",
+	} {
 		if strings.Count(out.String(), `"`+want+`"`) != 1 {
 			t.Errorf("expected one issue for %q in %q", want, out.String())
 		}

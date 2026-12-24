@@ -99,7 +99,7 @@ func TestLanguageTemplatesContainBuildArtifacts(t *testing.T) {
 
 func TestCombine(t *testing.T) {
 	// missing names are reported, not fatal, as long as one resolves
-	out, missing, err := Combine([]string{"Common", "nope"})
+	out, missing, err := Combine([]string{"Common", "nope"}, nil)
 	if err != nil {
 		t.Fatalf("Combine error: %v", err)
 	}
@@ -111,12 +111,12 @@ func TestCombine(t *testing.T) {
 	}
 
 	// all-missing is an error
-	if _, _, err := Combine([]string{"nope", "alsono"}); err == nil {
+	if _, _, err := Combine([]string{"nope", "alsono"}, nil); err == nil {
 		t.Error("Combine(all-missing) expected error, got nil")
 	}
 
 	// De-duplicate positive patterns within a span with no exceptions.
-	out, _, err = Combine([]string{"Python", "Node"})
+	out, _, err = Combine([]string{"Python", "Node"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,11 +129,11 @@ func TestCombine(t *testing.T) {
 		t.Errorf("expected comment headers to be preserved")
 	}
 
-	out, _, err = Combine([]string{"Secrets", "Node"})
+	out, _, err = Combine([]string{"Secrets", "Secrets"}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c := strings.Count("\n"+out, "\n.env\n"); c != 2 {
-		t.Errorf(".env appears %d times across exceptions, want 2", c)
+	if c := strings.Count("\n"+out, "\n**/.env\n"); c != 2 {
+		t.Errorf("**/.env appears %d times across exceptions, want 2", c)
 	}
 }

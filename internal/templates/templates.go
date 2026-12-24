@@ -67,8 +67,12 @@ func List() ([]string, error) {
 	return names, nil
 }
 
-// Combine assembles the requested templates and reports unknown names.
-func Combine(names []string) (result string, missing []string, err error) {
+var escapeDirectory = strings.NewReplacer(
+	"[", "[[]", "*", "[*]", "?", "[?]", "!", "[!]", "#", "[#]", "\\", "\\\\",
+)
+
+// Combine emits root rules and repeats project rules in their detected directories.
+func Combine(names []string, directories map[string][]string) (result string, missing []string, err error) {
 	var b strings.Builder
 	seen := make(map[string]struct{})
 	found := 0
@@ -79,6 +83,13 @@ func Combine(names []string) (result string, missing []string, err error) {
 			missing = append(missing, name)
 			continue
 		}
+		prefixes := []string{""}
+		for _, dir := range directories[canonical] {
+			if strings.ContainsAny(dir, "\r\n") || strings.TrimLeft(dir, " \t") != dir {
+				return "", nil, fmt.Errorf("cannot represent project directory %q in .dockerignore", dir)
+			}
+			prefixes = append(prefixes, escapeDirectory.Replace(dir)+"/")
+		}
 		fmt.Fprintf(&b, "### %s ###\n", canonical)
 		for _, line := range strings.Split(string(content), "\n") {
 			// Git may check out the embedded templates with CRLF on Windows.
@@ -88,17 +99,22 @@ func Combine(names []string) (result string, missing []string, err error) {
 				b.WriteString(line + "\n")
 				continue
 			}
-			// A later positive rule can override a re-inclusion.
-			if strings.HasPrefix(trimmed, "!") {
+			pattern, negate := strings.CutPrefix(trimmed, "!")
+			if negate {
 				clear(seen)
-				b.WriteString(line + "\n")
-				continue
 			}
-			if _, dup := seen[trimmed]; dup {
-				continue
+			for _, prefix := range prefixes {
+				rule := prefix + pattern
+				if negate {
+					rule = "!" + rule
+				} else {
+					if _, dup := seen[rule]; dup {
+						continue
+					}
+					seen[rule] = struct{}{}
+				}
+				b.WriteString(rule + "\n")
 			}
-			seen[trimmed] = struct{}{}
-			b.WriteString(line + "\n")
 		}
 		b.WriteString("\n")
 		found++

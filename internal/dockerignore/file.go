@@ -42,9 +42,31 @@ func Write(path, content string, mode WriteMode) error {
 		}
 		return replaceFile(path, content)
 	case Append:
-		f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_APPEND, 0o644)
+		const flags = os.O_CREATE | os.O_APPEND
+		f, err := os.OpenFile(path, os.O_RDWR|flags, 0o644)
+		writeOnly := errors.Is(err, fs.ErrPermission)
+		if writeOnly {
+			f, err = os.OpenFile(path, os.O_WRONLY|flags, 0o644)
+		}
 		if err != nil {
 			return fmt.Errorf("open %s: %w", path, err)
+		}
+		info, err := f.Stat()
+		if err != nil {
+			_ = f.Close()
+			return fmt.Errorf("stat %s: %w", path, err)
+		}
+		if info.Size() > 0 && content != "" && content[0] != '\n' {
+			var last [1]byte
+			if !writeOnly {
+				if _, err := f.ReadAt(last[:], info.Size()-1); err != nil {
+					_ = f.Close()
+					return fmt.Errorf("read %s: %w", path, err)
+				}
+			}
+			if last[0] != '\n' {
+				content = "\n" + content
+			}
 		}
 		return writeAndClose(f, content)
 	default:
