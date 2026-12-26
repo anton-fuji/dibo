@@ -45,6 +45,10 @@ var detectCmd = &cobra.Command{
 
 		if !detectWrite {
 			_, _ = fmt.Fprintln(cmd.OutOrStdout())
+			if detectRecursive {
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Create it with: dibo detect --recursive --write -- %s\n", strconv.Quote(filepath.ToSlash(dir)))
+				return nil
+			}
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Create it with: %s\n", initCommand(dir, recommended))
 			return nil
 		}
@@ -52,7 +56,7 @@ var detectCmd = &cobra.Command{
 		if !filepath.IsAbs(output) {
 			output = filepath.Join(dir, output)
 		}
-		body, _, err := templates.Combine(recommended)
+		body, _, err := templates.Combine(recommended, nestedDirectories(detections))
 		if err != nil {
 			return err
 		}
@@ -88,6 +92,16 @@ func detectProject(dir string, recursive bool) ([]project.Detection, error) {
 		return project.DetectWithEvidenceRecursive(dir)
 	}
 	return project.DetectWithEvidence(dir)
+}
+
+func nestedDirectories(detections []project.Detection) map[string][]string {
+	dirs := make(map[string][]string)
+	for _, d := range detections {
+		if d.Directory != "" && d.Directory != "." {
+			dirs[d.Template] = append(dirs[d.Template], d.Directory)
+		}
+	}
+	return dirs
 }
 
 func recommendedTemplates(detections []project.Detection) []string {

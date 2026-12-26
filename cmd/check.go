@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"path"
 	"path/filepath"
 
 	"github.com/anton-fuji/dibo/internal/dockerignore"
@@ -51,15 +52,23 @@ var checkCmd = &cobra.Command{
 		}
 
 		issues := make([]string, 0)
-		if err := checkPaths(rules, secretPaths, "missing secret exclusion", &issues); err != nil {
+		if err := checkPaths(rules, ".", secretPaths, "missing secret exclusion", &issues); err != nil {
 			return err
 		}
-		detected, err := project.Detect(dir)
+		detected, err := project.DetectWithEvidenceRecursive(dir)
 		if err != nil {
 			return err
 		}
-		for _, template := range detected {
-			if err := checkPaths(rules, requiredPaths[template], template+" project: missing exclusion for", &issues); err != nil {
+		checkedSecrets := map[string]bool{".": true}
+		for _, detection := range detected {
+			if !checkedSecrets[detection.Directory] {
+				if err := checkPaths(rules, detection.Directory, secretPaths, "missing secret exclusion", &issues); err != nil {
+					return err
+				}
+				checkedSecrets[detection.Directory] = true
+			}
+			label := detection.Template + " project: missing exclusion for"
+			if err := checkPaths(rules, detection.Directory, requiredPaths[detection.Template], label, &issues); err != nil {
 				return err
 			}
 		}
@@ -78,14 +87,15 @@ var checkCmd = &cobra.Command{
 	},
 }
 
-func checkPaths(rules *dockerignore.Rules, paths []string, label string, issues *[]string) error {
-	for _, path := range paths {
-		excluded, err := rules.Excluded(path)
+func checkPaths(rules *dockerignore.Rules, directory string, paths []string, label string, issues *[]string) error {
+	for _, probe := range paths {
+		candidate := path.Join(directory, probe)
+		excluded, err := rules.Excluded(candidate)
 		if err != nil {
-			return fmt.Errorf("check %q: %w", path, err)
+			return fmt.Errorf("check %q: %w", candidate, err)
 		}
 		if !excluded {
-			*issues = append(*issues, fmt.Sprintf("%s %q", label, path))
+			*issues = append(*issues, fmt.Sprintf("%s %q", label, candidate))
 		}
 	}
 	return nil

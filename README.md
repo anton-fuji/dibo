@@ -123,8 +123,12 @@ dibo init --recursive
 
 When no templates are provided, `init` detects the project type, shows the
 evidence and recommended templates, and asks for confirmation before writing.
-Recursive detection includes nested projects while skipping common dependency
-and build directories such as `node_modules`, `vendor`, `target`, and `dist`.
+With `--recursive`, dibo adds rules for each detected project directory. For
+example, a Node project in `apps/web` gets `apps/web/node_modules/`. Detection
+skips dependency and build directories such as `node_modules`, `vendor`, `target`, and `dist`.
+The `Secrets` template applies at every depth and keeps `.env.example` and `.env.sample` as exceptions.
+
+If any template name is unknown, `init` stops before creating or modifying the output file, including with `--force` or `--append`.
  
 By default `init` will **not** overwrite an existing `.dockerignore`. Use a flag to change that:
  
@@ -189,7 +193,7 @@ dibo detect --recursive
 
 ## Check a .dockerignore
 
-Check whether the current `.dockerignore` excludes representative build artifacts for detected project types and a few representative secret paths. The command exits non-zero when any of these paths would be included, which makes it suitable for CI. The check does not scan all files in the project.
+`check` evaluates representative secret paths at the context root and in each detected project directory. It also checks build artifacts relative to each project. It exits non-zero if any of these paths would be included. Use `dibo explain` to inspect a specific path.
 
 ```sh
 dibo check

@@ -59,14 +59,13 @@ project type and asks for confirmation before generating the file.`,
 		return templateNames(cmd, args, toComplete)
 	},
 	RunE: func(cmd *cobra.Command, args []string) error {
-		errOut := cmd.ErrOrStderr()
-
 		if initForce && initAppend {
 			return fmt.Errorf("--force and --append cannot be used together")
 		}
 		if initRecursive && (initInteractive || len(args) > 0) {
 			return fmt.Errorf("--recursive requires automatic detection")
 		}
+		var directories map[string][]string
 		autoDetect := len(args) == 0 && !initInteractive
 		if autoDetect {
 			detections, err := detectProject(".", initRecursive)
@@ -77,6 +76,7 @@ project type and asks for confirmation before generating the file.`,
 				return fmt.Errorf("no supported project type detected in %s", ".")
 			}
 			args = printDetectionSummary(cmd.OutOrStdout(), detections)
+			directories = nestedDirectories(detections)
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Recommended templates: %s\n", strings.Join(args, ", "))
 			confirmed, err := confirmGeneration(cmd.OutOrStdout(), cmd.InOrStdin(), initOutput)
 			if err != nil {
@@ -99,12 +99,15 @@ project type and asks for confirmation before generating the file.`,
 			}
 		}
 
-		body, missing, err := templates.Combine(args)
+		body, missing, err := templates.Combine(args, directories)
+		if len(missing) > 0 {
+			for i, name := range missing {
+				missing[i] = strconv.Quote(name)
+			}
+			return fmt.Errorf("unknown template names: %s", strings.Join(missing, ", "))
+		}
 		if err != nil {
 			return err
-		}
-		for _, m := range missing {
-			_, _ = fmt.Fprintf(errOut, "Warning: template %q not found, skipping...\n", m)
 		}
 
 		mode := dockerignore.Create
