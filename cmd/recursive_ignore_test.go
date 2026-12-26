@@ -11,7 +11,7 @@ import (
 
 func TestRecursiveGenerationExcludesNestedProjectFiles(t *testing.T) {
 	t.Chdir(t.TempDir())
-	for _, marker := range []string{"apps/web/package.json", "apps/[api]/package.json", "lib/worker/go.mod"} {
+	for _, marker := range []string{"package.json", "apps/web/package.json", "apps/[api]/package.json", "lib/worker/go.mod"} {
 		if err := os.MkdirAll(filepath.Dir(marker), 0o755); err != nil {
 			t.Fatal(err)
 		}
@@ -45,6 +45,7 @@ func TestRecursiveGenerationExcludesNestedProjectFiles(t *testing.T) {
 				t.Fatal(err)
 			}
 			for path, want := range map[string]bool{
+				"bin/entrypoint.sh": false, "node_modules/index.js": true,
 				".env": true, "apps/web/.env": true, "apps/web/server.key": true,
 				"config/deploy.pem": true, "apps/web/.env.local": true,
 				"apps/web/.env.example": false, ".env.sample": false,

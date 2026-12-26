@@ -3,6 +3,7 @@ package cmd
 import (
 	"bytes"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -20,20 +21,65 @@ func newTestCmd() (*cobra.Command, *bytes.Buffer, *bytes.Buffer) {
 }
 
 func TestDumpCmd(t *testing.T) {
-	c, out, errb := newTestCmd()
-	if err := dumpCmd.RunE(c, []string{"go", "nope"}); err != nil {
+	c, out, _ := newTestCmd()
+	if err := dumpCmd.RunE(c, []string{"go", "Secrets"}); err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
 	if !strings.Contains(out.String(), "### Go ###") {
 		t.Errorf("expected canonical header on stdout:\n%s", out.String())
 	}
-	if !strings.Contains(errb.String(), `template "nope" not found`) {
-		t.Errorf("expected not-found on stderr:\n%s", errb.String())
+	if !strings.Contains(out.String(), "### Secrets ###") {
+		t.Error("missing second template")
+	}
+
+	c, out, _ = newTestCmd()
+	err := dumpCmd.RunE(c, []string{"go", "nope"})
+	if err == nil || !strings.Contains(err.Error(), "nope") || out.Len() != 0 {
+		t.Errorf("mixed dump returned %v and wrote %d bytes", err, out.Len())
 	}
 
 	c, _, _ = newTestCmd()
 	if err := dumpCmd.RunE(c, []string{"nope"}); err == nil {
 		t.Error("expected error when nothing found")
+	}
+}
+
+func TestDetectSuggestionPreservesPath(t *testing.T) {
+	shell, err := exec.LookPath("sh")
+	if err != nil {
+		t.Skip("requires a POSIX shell")
+	}
+	t.Chdir(t.TempDir())
+	t.Setenv("dev", "expanded")
+	const dir = "team's app$dev"
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "go.mod"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	oldWrite, oldRecursive := detectWrite, detectRecursive
+	t.Cleanup(func() { detectWrite, detectRecursive = oldWrite, oldRecursive })
+	detectWrite = false
+	for _, recursive := range []bool{false, true} {
+		detectRecursive = recursive
+		c, out, _ := newTestCmd()
+		if err := detectCmd.RunE(c, []string{dir}); err != nil {
+			t.Fatal(err)
+		}
+		_, suggestion, ok := strings.Cut(out.String(), "Create it with: ")
+		if !ok {
+			t.Fatal(out.String())
+		}
+		script := "dibo() { for arg do :; done; printf '%s' \"$arg\"; }\n" + suggestion
+		got, err := exec.Command(shell, "-c", script).CombinedOutput()
+		want := dir
+		if !recursive {
+			want = filepath.ToSlash(filepath.Join(dir, defaultOutput))
+		}
+		if err != nil || string(got) != want {
+			t.Errorf("recursive=%v: got %q, want %q, err=%v", recursive, got, want, err)
+		}
 	}
 }
 
