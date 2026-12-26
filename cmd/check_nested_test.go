@@ -7,6 +7,24 @@ import (
 	"testing"
 )
 
+func TestCheckLinkedRoot(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "package.json"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, defaultOutput), []byte("**/.env\n**/*.key\n**/*.pem\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "linked")
+	if err := os.Symlink(dir, link); err != nil {
+		t.Skipf("symlink unavailable: %v", err)
+	}
+	c, out, _ := newTestCmd()
+	if err := checkCmd.RunE(c, []string{link}); err == nil || !strings.Contains(out.String(), "node_modules/") {
+		t.Fatalf("expected missing Node exclusion, got %v and %s", err, out.String())
+	}
+}
+
 func TestCheckNestedProjects(t *testing.T) {
 	dir := t.TempDir()
 	for _, marker := range []string{"apps/web/package.json", "apps/web/go.mod", "apps/api/package.json"} {

@@ -77,18 +77,22 @@ func DetectWithEvidence(dir string) ([]Detection, error) {
 // DetectWithEvidenceRecursive returns detections from the project root and
 // nested directories, excluding common dependency and build directories.
 func DetectWithEvidenceRecursive(dir string) ([]Detection, error) {
+	root, err := filepath.EvalSymlinks(dir)
+	if err != nil {
+		return nil, fmt.Errorf("resolve project directory %s: %w", dir, err)
+	}
 	detections := make([]Detection, 0)
-	err := filepath.WalkDir(dir, func(path string, entry fs.DirEntry, walkErr error) error {
+	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
 		if entry.IsDir() {
-			if path != dir {
+			if path != root {
 				if _, ignored := ignoredDirectories[entry.Name()]; ignored {
 					return filepath.SkipDir
 				}
 			}
-			relative, err := filepath.Rel(dir, path)
+			relative, err := filepath.Rel(root, path)
 			if err != nil {
 				return fmt.Errorf("resolve project directory %s: %w", path, err)
 			}

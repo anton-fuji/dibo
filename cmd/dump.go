@@ -1,6 +1,7 @@
 package cmd
 
 import (
+	"bytes"
 	"fmt"
 
 	"github.com/anton-fuji/dibo/internal/templates"
@@ -13,25 +14,16 @@ var dumpCmd = &cobra.Command{
 	Args:              cobra.MinimumNArgs(1),
 	ValidArgsFunction: templateNames,
 	RunE: func(cmd *cobra.Command, args []string) error {
-		out := cmd.OutOrStdout()
-		errOut := cmd.ErrOrStderr()
-
-		found := 0
+		var out bytes.Buffer
 		for _, arg := range args {
 			content, canonical, err := templates.Read(arg)
 			if err != nil {
-				_, _ = fmt.Fprintf(errOut, "Error: template %q not found\n", arg)
-				continue
+				return err
 			}
-			_, _ = fmt.Fprintf(out, "### %s ###\n", canonical)
-			_, _ = fmt.Fprintln(out, string(content))
-			found++
+			fmt.Fprintf(&out, "### %s ###\n%s\n", canonical, content)
 		}
-
-		if found == 0 {
-			return fmt.Errorf("no valid templates found")
-		}
-		return nil
+		_, err := out.WriteTo(cmd.OutOrStdout())
+		return err
 	},
 }
 
