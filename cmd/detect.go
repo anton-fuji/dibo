@@ -56,7 +56,7 @@ var detectCmd = &cobra.Command{
 		if !filepath.IsAbs(output) {
 			output = filepath.Join(dir, output)
 		}
-		body, _, err := templates.Combine(recommended, nestedDirectories(detections))
+		body, _, err := templates.Combine(recommended, projectDirectories(detections))
 		if err != nil {
 			return err
 		}
@@ -100,12 +100,10 @@ func detectProject(dir string, recursive bool) ([]project.Detection, error) {
 	return project.DetectWithEvidence(dir)
 }
 
-func nestedDirectories(detections []project.Detection) map[string][]string {
+func projectDirectories(detections []project.Detection) map[string][]string {
 	dirs := make(map[string][]string)
 	for _, d := range detections {
-		if d.Directory != "" && d.Directory != "." {
-			dirs[d.Template] = append(dirs[d.Template], d.Directory)
-		}
+		dirs[d.Template] = append(dirs[d.Template], d.Directory)
 	}
 	return dirs
 }

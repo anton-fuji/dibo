@@ -71,7 +71,7 @@ var escapeDirectory = strings.NewReplacer(
 	"[", "[[]", "*", "[*]", "?", "[?]", "!", "[!]", "#", "[#]", "\\", "\\\\",
 )
 
-// Combine emits root rules and repeats project rules in their detected directories.
+// Combine scopes each template to its detected directories, defaulting to the root.
 func Combine(names []string, directories map[string][]string) (result string, missing []string, err error) {
 	var b strings.Builder
 	seen := make(map[string]struct{})
@@ -83,12 +83,19 @@ func Combine(names []string, directories map[string][]string) (result string, mi
 			missing = append(missing, name)
 			continue
 		}
-		prefixes := []string{""}
-		for _, dir := range directories[canonical] {
+		dirs, scoped := directories[canonical]
+		if !scoped {
+			dirs = []string{""}
+		}
+		prefixes := make([]string, len(dirs))
+		for i, dir := range dirs {
+			if dir == "" || dir == "." {
+				continue
+			}
 			if strings.ContainsAny(dir, "\r\n") || strings.TrimLeft(dir, " \t") != dir {
 				return "", nil, fmt.Errorf("cannot represent project directory %q in .dockerignore", dir)
 			}
-			prefixes = append(prefixes, escapeDirectory.Replace(dir)+"/")
+			prefixes[i] = escapeDirectory.Replace(dir) + "/"
 		}
 		fmt.Fprintf(&b, "### %s ###\n", canonical)
 		for _, line := range strings.Split(string(content), "\n") {

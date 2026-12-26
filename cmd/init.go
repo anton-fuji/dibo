@@ -76,7 +76,7 @@ project type and asks for confirmation before generating the file.`,
 				return fmt.Errorf("no supported project type detected in %s", ".")
 			}
 			args = printDetectionSummary(cmd.OutOrStdout(), detections)
-			directories = nestedDirectories(detections)
+			directories = projectDirectories(detections)
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Recommended templates: %s\n", strings.Join(args, ", "))
 			confirmed, err := confirmGeneration(cmd.OutOrStdout(), cmd.InOrStdin(), initOutput)
 			if err != nil {
