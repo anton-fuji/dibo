@@ -6,7 +6,7 @@ import (
 	"io"
 	"io/fs"
 	"path/filepath"
-	"strconv"
+	"regexp"
 	"strings"
 
 	"github.com/anton-fuji/dibo/internal/dockerignore"
@@ -46,7 +46,7 @@ var detectCmd = &cobra.Command{
 		if !detectWrite {
 			_, _ = fmt.Fprintln(cmd.OutOrStdout())
 			if detectRecursive {
-				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Create it with: dibo detect --recursive --write -- %s\n", strconv.Quote(filepath.ToSlash(dir)))
+				_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Create it with: dibo detect --recursive --write -- %s\n", shellPath(dir))
 				return nil
 			}
 			_, _ = fmt.Fprintf(cmd.OutOrStdout(), "Create it with: %s\n", initCommand(dir, recommended))
@@ -75,14 +75,20 @@ var detectCmd = &cobra.Command{
 	},
 }
 
+var plainShellPath = regexp.MustCompile(`^[a-zA-Z0-9_./-]+$`)
+
+func shellPath(path string) string {
+	path = filepath.ToSlash(path)
+	if plainShellPath.MatchString(path) {
+		return path
+	}
+	return "'" + strings.ReplaceAll(path, "'", `'\''`) + "'"
+}
+
 func initCommand(dir string, templates []string) string {
 	command := "dibo init " + strings.Join(templates, " ")
 	if filepath.Clean(dir) != "." {
-		output := filepath.Join(dir, defaultOutput)
-		if strings.ContainsAny(output, " \t\n\"'\\") {
-			output = strconv.Quote(output)
-		}
-		command += " --output " + output
+		command += " --output " + shellPath(filepath.Join(dir, defaultOutput))
 	}
 	return command
 }
