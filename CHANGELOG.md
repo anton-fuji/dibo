@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented in this file.
 
+## [0.4.3](https://github.com/anton-fuji/dibo/compare/v0.4.2...v0.4.3) (2026-12-26)
+
+
+### Bug Fixes
+
+* **cli:** scope recursive rules and preserve CLI paths and output ([#36](https://github.com/anton-fuji/dibo/issues/36)) ([8582264](https://github.com/anton-fuji/dibo/commit/85822643143b65610a6a69c5cb6f193f4fee00c0))
+* **homebrew:** install published binaries without Go ([003007f](https://github.com/anton-fuji/dibo/commit/003007f0674c01a27fb05db1aad587635ee4eb97))
+* **homebrew:** install published binaries without Go ([32a8820](https://github.com/anton-fuji/dibo/commit/32a88203baf63394ed2b9d750cd82a6fb313457b))
+* preserve .dockerignore exclusions and check nested projects ([#35](https://github.com/anton-fuji/dibo/issues/35)) ([cdb238c](https://github.com/anton-fuji/dibo/commit/cdb238c8186d3327a5458cbb70e53200aa866ed2))
+
 ## [0.4.2](https://github.com/anton-fuji/dibo/compare/v0.4.1...v0.4.2) (2026-12-09)
 
 
